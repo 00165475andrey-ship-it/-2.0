@@ -1,0 +1,33 @@
+name: Import part 3 resources
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".import-resources-trigger"
+permissions:
+  contents: write
+jobs:
+  import-resources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download upstream resources
+        run: |
+          curl -L https://codeload.github.com/noctivvv/mcfriend/tar.gz/refs/heads/main -o upstream.tar.gz
+          mkdir upstream
+          tar -xzf upstream.tar.gz -C upstream --strip-components=1
+      - name: Copy resources and commit
+        run: |
+          mkdir -p common/src/main/resources
+          cp -a upstream/common/src/main/resources/. common/src/main/resources/
+          rm -f .import-resources-trigger
+          rm -f .github/workflows/import-resources.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add common/src/main/resources .import-resources-trigger .github/workflows/import-resources.yml
+          if ! git diff --cached --quiet; then
+            git commit -m "Import part 3: Minecraft mod resources"
+            git push
+          fi
